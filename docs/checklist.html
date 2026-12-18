@@ -7,6 +7,8 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 	<style>
 		*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 		:root {
@@ -57,6 +59,43 @@
 		.leg__sub { font-size: 12px; color: var(--mute); margin-top: 2px; line-height: 1.5; word-break: keep-all; }
 		.leg__warn { font-size: 12px; color: #ffb340; margin-top: 2px; }
 		.foot { font-size: 11px; color: var(--mute); margin-top: 8px; }
+
+		.hm-tabs { margin-bottom: 0; }
+		.hm-tab { flex: 1; padding: 10px 0; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--sub); font-family: inherit; font-size: 13px; cursor: pointer; }
+		.hm-tab.active { background: var(--card); color: var(--text); border-color: var(--line2); }
+		.hm-panel { display: none; flex-direction: column; gap: 12px; }
+		.hm-panel.active { display: flex; }
+		.g-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
+		.g-table th, .g-table td { text-align: left; padding: 7px 4px; border-top: 1px solid var(--line); vertical-align: top; word-break: keep-all; }
+		.g-table th { color: var(--mute); font-weight: 400; font-size: 12px; border-top: none; }
+		.g-table td:first-child { color: var(--sub); white-space: nowrap; }
+		.g-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+		.g-table tr.total td { color: var(--text); font-weight: 500; }
+		details.day > summary .month__title { font-size: 15px; }
+		.day__stay { font-size: 12px; color: var(--sub); white-space: nowrap; }
+		.day__body { padding: 0 16px 16px; }
+		.g-label { font-size: 12px; color: var(--sub); margin: 12px 0 4px; }
+		.g-label:first-child { margin-top: 0; }
+		.g-list { padding-left: 18px; font-size: 13px; line-height: 1.8; word-break: keep-all; }
+		.g-p { font-size: 13px; color: var(--sub); line-height: 1.7; margin-top: 8px; word-break: keep-all; }
+		.g-warn { font-size: 12px; color: #ffb340; line-height: 1.6; margin-top: 8px; word-break: keep-all; }
+		.price { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #242426; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; line-height: 1.5; }
+		.price small { display: block; color: var(--mute); font-size: 12px; }
+		.price b { color: var(--accent); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+		.hotel { padding: 10px 0; border-top: 1px solid var(--line); }
+		.hotel__area { font-size: 12px; color: var(--sub); margin: 14px 0 2px; }
+		.hotel__area:first-of-type { margin-top: 4px; }
+		.hotel__name { font-size: 14px; }
+		.hotel__desc { font-size: 12px; color: var(--mute); margin-top: 2px; line-height: 1.6; word-break: keep-all; }
+		.gallery { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; margin-bottom: 12px; }
+		.gallery img { width: 78%; flex-shrink: 0; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; scroll-snap-align: start; background: #242426; }
+		.g-img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin-top: 10px; background: #242426; }
+		.hotel { display: flex; gap: 12px; align-items: flex-start; }
+		.hotel__img { width: 84px; height: 64px; flex-shrink: 0; object-fit: cover; border-radius: 8px; background: #242426; }
+		.hotel__main { flex: 1; min-width: 0; }
+		.nz-map { height: 280px; border-radius: 10px; margin: 4px 0 6px; background: #242426; }
+		.nz-pin { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #0a0a0a; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #0a0a0a; }
+		.big { font-size: 22px; font-weight: 700; color: var(--accent); margin-top: 10px; }
 
 		details.month { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 		details.month > summary { list-style: none; cursor: pointer; padding: 16px; }
@@ -144,16 +183,221 @@
 			<div class="bar"><div class="bar__fill" id="hm-bar"></div></div>
 		</section>
 
-		<section class="card">
-			<div class="card__title">일정</div>
-			<ul class="legs" id="hm-legs"></ul>
-			<p class="foot">? 표시는 캘린더 캡처에서 잘려 안 보인 자리라 항공권으로 확인해야 해.</p>
-		</section>
+		<div class="tabs hm-tabs" role="tablist">
+			<button class="hm-tab" data-hmtab="plan">확인사항</button>
+			<button class="hm-tab" data-hmtab="nz">뉴질랜드 가이드</button>
+		</div>
 
-		<section class="card">
-			<div class="card__title">챙길 것<span class="card__count" id="hm-count"></span></div>
-			<div id="hm-items"></div>
-		</section>
+		<div class="hm-panel" id="hm-panel-plan">
+			<section class="card">
+				<div class="card__title">일정</div>
+				<ul class="legs" id="hm-legs"></ul>
+				<p class="foot">? 표시는 캘린더 캡처에서 잘려 안 보인 자리라 항공권으로 확인해야 해.</p>
+			</section>
+
+			<section class="card">
+				<div class="card__title">챙길 것<span class="card__count" id="hm-count"></span></div>
+				<div id="hm-items"></div>
+			</section>
+		</div>
+
+		<div class="hm-panel" id="hm-panel-nz">
+			<section class="card">
+				<div class="card__title">남섬 렌터카 여행 · 6박 7일</div>
+				<div class="card__sub">4/16 (금) ~ 4/22 (목) · 퀸즈타운 2박 → 테아나우 2박 → 더니든 1박 → 오아마루 1박<br>남섬을 한 방향으로 돌고 크라이스트처치에서 차를 반납해서, 퀸즈타운으로 되돌아갈 필요가 없어.</div>
+				<div id="nz-map" class="nz-map"></div>
+				<p class="foot" style="margin:0 0 12px">핀 사이는 직선으로 이었어. 실제 운전 경로는 <a href="https://www.google.com/maps/dir/Queenstown+Airport/Glenorchy/Te+Anau/Milford+Sound/Te+Anau/Dunedin/Moeraki+Boulders/Oamaru/Christchurch+Airport" target="_blank" rel="noopener">구글 지도로 보기</a></p>
+				<table class="g-table">
+					<tr><th>날짜</th><th>숙박</th><th>주요 일정</th></tr>
+					<tr><td>4/16 금</td><td>퀸즈타운</td><td>오후 도착, 시내 산책</td></tr>
+					<tr><td>4/17 토</td><td>퀸즈타운</td><td>글레노키, 제트보트, 루지</td></tr>
+					<tr><td>4/18 일</td><td>테아나우</td><td>호수와 가을 풍경</td></tr>
+					<tr><td>4/19 월</td><td>테아나우</td><td>밀포드 사운드 크루즈</td></tr>
+					<tr><td>4/20 화</td><td>더니든</td><td>오타고 반도, 아르고 야생동물 투어</td></tr>
+					<tr><td>4/21 수</td><td>오아마루</td><td>모에라키 볼더스, 블루펭귄</td></tr>
+					<tr><td>4/22 목</td><td>오클랜드</td><td>크라이스트처치 공항 → 오클랜드</td></tr>
+				</table>
+				<p class="g-warn">4/22 ~ 4/24 오클랜드 2박은 이 가이드에 들어 있지 않아서 따로 짜야 해.</p>
+				<p class="foot">가격은 2026년 공식 안내 기준이고, 원화는 1NZ$ ≈ 720원으로 환산했어.</p>
+			</section>
+
+			<details class="month day">
+				<summary><div class="month__head"><span class="month__title">4/16 금 · 퀸즈타운 도착</span><span class="day__stay">퀸즈타운</span></div></summary>
+				<div class="day__body">
+					<div class="gallery"><img class="" src="https://images.openai.com/static-rsc-4/7HPAy3ZBDtVwTEb_gwM2yNSm6tZl9QPx4dMyuDScJ1ZOsmjwgMeoKHgVZg1JwIup87BBuJfN0_rKT_L0LwJuOQBq0UV7X3Orvn2aDm0FputrmcNvRWcd4cGxBxIJ3oRDt1vsvUqXfMB0C0Fdzg2wd2myew0PpzS1uqWIXOvo1UX2bVDaSbgtNOJWl0fulM99?purpose=inline" alt="와카티푸 호수" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/0SHRWlsHTpDKv5xtOZzADWG8rsL5EeXfeLeD25Gw4ROFxTHAqMrRI9Z4vUEr1I3tcbSA8xeQhAUbj4P4HL0RKBfEvt2xzoCpdQZQt-ia3tiON6dQg9Rl144qFGKY6DBMs426X_NTtoyfqPHP2ZAKtyEkXEmUQuNpXoLTjjR2byc?purpose=inline" alt="퀸즈타운" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/02EnvI54ACccEWEojpbWHEh3s-ccIznaJxc9b24dp86TEf-RzGb6nKq9kmhFuY68TBnAb_K32XNbqPDHCO5hEjI76QdW-x-ZUw2gZExX-Wzcoj7NYmRuvuNlQpG6MqQUfUeg1FG12SsT2BfhGuR5_OJVga2symVpWO8W3X9bg9aq9jxNVqipbjPMLOLwb2It?purpose=inline" alt="퀸즈타운 가을" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+					<ul class="g-list">
+						<li>퀸즈타운 공항 도착 → 렌터카 수령 → 숙소 체크인</li>
+						<li>와카티푸 호수 산책</li>
+						<li>시내에서 저녁 식사</li>
+					</ul>
+					<p class="g-p">첫날은 일정을 넣지 말고, 맛있는 거 먹고 쉬는 날로 두자.</p>
+				</div>
+			</details>
+
+			<details class="month day">
+				<summary><div class="month__head"><span class="month__title">4/17 토 · 글레노키 + 액티비티</span><span class="day__stay">퀸즈타운</span></div></summary>
+				<div class="day__body">
+					<div class="gallery"><img class="" src="https://images.openai.com/static-rsc-4/SWBvNYbYUu1dSfAf6s4-LovxNLf6707Rfh9zo1uzdRzFZ94FG0lbTOGN4FC1nGp9YRjQvr7usLYE08YkGw9ZaYZ58EypGQw1VEE57M10UHfQaXmkSL40avu23BCLPszfBzVVG_bjX1SeG0tSlz_5fN5qSq166ML7EkqnFYnS2rfxsaGIoYQE1jPDEG4YgG8N?purpose=inline" alt="글레노키 가을 전망" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/ttyR_fha8ZQrNlGRijjoQyH4szrPR6bEaDNp3_fEd9n9EaxOgPSYrZabc52uPqwgKYY47bxqM5tCiKDU2hBlE3rHngeNT1fmAwtWh6xcSayT9YJPm6TioMKIAPetsac_vbCMLCLlWADXkYcBMgJCR0xrS5g6vqS5x2joujslr-c?purpose=inline" alt="글레노키" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/cTWV5Ef3yyiqH4aDhuiNbb0E2SGlRZEd0XBq2K2SAnkFr1VdOggDxuLvU1pEes39NWoGod9ntakomLd-j5P9193YxVvXnEo3Q7utccydCUdZZBwe9Lkh_mVht0edKpqDGrP7ILF522XCkvo_3JqxTI1ivGgu8PyDJsbidESlNAk?purpose=inline" alt="쇼토버 제트보트" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+					<div class="g-label">오전</div>
+					<ul class="g-list"><li>글레노키 드라이브: 호수와 산 풍경 보면서 사진 찍기</li></ul>
+					<div class="g-label">오후</div>
+					<ul class="g-list"><li>퀸즈타운으로 돌아와서 쇼토버 제트보트 타기</li></ul>
+					<img class="g-img" src="https://images.openai.com/static-rsc-4/NfO8w-PPrwah6vCgnDa_vvrjyK7U1N3bN2igmlcyVcr7F2RBR1CUMU7BkAzQTk9p9VDulc-WnTRJZVqqHDZ4byiyTbCrtiE4ijkN_hVKDbjh2YbNGWmslEfKi67GPPTqMB4VT0AuhXFtr7nHWa5TFGvAdFkxsT4KGiyuAjqMVfE?purpose=inline" alt="쇼토버 제트보트" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+					<div class="price"><div>쇼토버 제트보트<small>1인 · 약 25분 · 협곡 사이를 달리고 360도 회전 · <a href="https://www.shotoverjet.com/prices/individual/" target="_blank" rel="noopener">가격·예약</a></small></div><b>NZ$199<small>2인 약 28.7만</small></b></div>
+					<div class="g-label">저녁 (선택)</div>
+					<img class="g-img" src="https://images.openai.com/static-rsc-4/3WsMlrLX5CohKZAMiPGa2LA2xFvxvacH93RVlm_AlhaXyYh1tI0um5QfBUn8-SrSfWYrRyUlRt3DB_CU8LMYzfUm70fktOR7O71MHnIwYH4TaUmukUSgaXdMOK4Y4_5c23_3fCPAG1jwn93wHwl-5-WdXxzqJhvMXcvsA2ZURTY?purpose=inline" alt="스카이라인 루지" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+					<div class="price"><div>스카이라인 곤돌라 + 루지 3회<small>1인 · <a href="https://queenstown.skyline.co.nz/pricing-and-packages/pricing-queenstown-luge/" target="_blank" rel="noopener">가격</a></small></div><b>NZ$99<small>2인 약 14.3만</small></b></div>
+					<p class="g-p">둘 다 하면 풍성하지만, 체력과 예산을 보고 하나만 골라도 충분해.</p>
+					<p class="g-warn">근처 애로우타운에서 4월 중순에 가을 축제가 열린다고 하는데, 2027년 날짜는 아직 공식 발표가 없어서 확인이 필요해.</p>
+				</div>
+			</details>
+
+			<details class="month day">
+				<summary><div class="month__head"><span class="month__title">4/18 일 · 퀸즈타운 → 테아나우</span><span class="day__stay">테아나우</span></div></summary>
+				<div class="day__body">
+					<div class="gallery"><img class="" src="https://images.openai.com/static-rsc-4/wVF_NZM4xmc1dxLlz-1LGxrymuZ5BloJnB9tLY8mzUAf9C0HRbMHhOzST1yDsjFrr_kEYMvLRnApyP7UjUhZlgPji_r7fAFaQkN_sBqJEsqvw54EWEGG3NZBPpubeoxuSPhg88E0-joZgkq64abSSgTt3bUpbT20iKZ4uMh9ItY?purpose=inline" alt="테아나우" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/Xx1TBQ7fJUKzyFp_O21F2ttJU32j9oCXRyry2XUwEJwTjX-IMWNIvkjoqYbl6Xy_x08dPvVlbf460FzqvHbOSHa_Pnog4tg9OzmXNc-4s5Gdt901OcubNV7-DiruFfT70ZMjdl8OuEdqrvGt0xCY6QPXh9l6Y3McLTqXbi73igCKAGvyVMkchs7ysTXJPnV6?purpose=inline" alt="테아나우 호수와 마을" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/sbk_MbvMHGVqV1piYuo4uWLqmzIhFGNBDAi23Ff2Dec1U-QA3gPg9Y72ngpEzMyY5rnkQBH6w9JnSZGc3Ybl7Yt0ds_cr5mzBBZLenFwmxJu4PtS8xpnvUhSaKT5QQlQOU-XcEZ5yb3kypfWF6X84-BSvohckVse0uN4rvW177s?purpose=inline" alt="테아나우와 마나푸리" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+					<ul class="g-list">
+						<li>오전에 퀸즈타운 출발, 테아나우까지 약 2시간 30분</li>
+						<li>숙소 체크인 후 테아나우 호수 산책</li>
+						<li>여유롭게 저녁 식사</li>
+					</ul>
+					<p class="g-p">이날은 이동 자체가 관광이야. 테아나우는 밀포드 사운드로 가는 출발점이라 2박을 잡았어.</p>
+				</div>
+			</details>
+
+			<details class="month day">
+				<summary><div class="month__head"><span class="month__title">4/19 월 · 밀포드 사운드</span><span class="day__stay">테아나우</span></div></summary>
+				<div class="day__body">
+					<div class="gallery"><img class="" src="https://images.openai.com/static-rsc-4/peQjaov2kZcRQ5r5hyu1v3xFqFreoo4lLbS1xtoG1tUTZr09L_dNwM5HRni0r82rMNsc8LwsVjrl5BZLQv7SHuuBd-gJMNS8F1cVJ0E85hFgXhoVN4udmcY8mLhazqaaCmCVNixnfQM6plnTNyPojeqjL6pZyUXavrFEtuw-Vuk?purpose=inline" alt="밀포드 사운드" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/hR-z4-JOruNYzkIIIthGcK0ZW7dqzCtm5CybzhrMTPEEGOihxfChn2zez6YGkWN5UisCoszSHIpWww075VdUr1GtYE8fy4qPemCAB4iih8OPKQ-g07V-R89P6Id0PoesQs9jjMWDWhpnwJpObQFLlc7wjBiEa8bGwuYe1rSrAxs?purpose=inline" alt="밀포드 사운드 크루즈" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/VlJp1Pp3oXXzJWu4DELY12NnA4t-OXrN7wmJ0PTxC9KfjIeX3JcLECq2GePRTnpyTn7WNdL7DQMlRFgQCczz1yvTMPMfDHduWkzhX0AXWx8grHdpDQ0qat82TVME_PBOspkjpqHzcBYCZQfDvGFD0GQWLWroy5A4OEkM8Y3USNU?purpose=inline" alt="에글린턴 밸리" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+					<table class="g-table">
+						<tr><th>시간</th><th>일정</th></tr>
+						<tr><td>07:00 ~ 07:30</td><td>테아나우 출발</td></tr>
+						<tr><td>09:30 ~ 10:30</td><td>미러 레이크, 에글린턴 밸리</td></tr>
+						<tr><td>11:00 ~ 12:00</td><td>밀포드 사운드 도착</td></tr>
+						<tr><td>12:00 ~ 14:00</td><td>크루즈</td></tr>
+						<tr><td>14:00 ~ 17:30</td><td>테아나우 복귀</td></tr>
+					</table>
+					<img class="g-img" src="https://images.openai.com/static-rsc-4/oLkNbSd_2JueyDAzQ1wfqtu7nvjiuVtKX2NRhD-EC3sZ6hWBgY-ziOJq6EeMXEZYiR0NaZrHlyC3-vYn_gAlLaUtVvRi271djuO8xXXfkMt1_c5-2EJ0ErSalZ4aGkNU5D1ISoogBi4kogGbw6O9YmbaPU6mAyAjlx4rKz2RfpE?purpose=inline" alt="밀포드 사운드 크루즈" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+					<div class="price"><div>RealNZ 밀포드 사운드 클래식 크루즈<small>1인 · 약 1시간 40분 · <a href="https://www.realnz.com/en/experiences/day-cruises/milford-sound-classic-cruise/" target="_blank" rel="noopener">예약</a></small></div><b>NZ$179<small>2인 약 25.8만</small></b></div>
+					<p class="g-p">이건 꼭 하자. 차로 지나가며 보는 풍경과 배 위에서 보는 풍경이 완전히 달라. 밀포드 로드는 편도 약 119km라서, 중간에 멈춰 구경하는 시간까지 넣으면 편도 3시간쯤 잡는 게 좋아.</p>
+					<p class="g-warn">밀포드 로드는 산악 도로라 4월에도 눈·비·결빙이 생길 수 있어. 출발 당일 도로 상황을 확인하고, 주유는 테아나우에서 미리 해 두자.</p>
+				</div>
+			</details>
+
+			<details class="month day">
+				<summary><div class="month__head"><span class="month__title">4/20 화 · 테아나우 → 더니든</span><span class="day__stay">더니든</span></div></summary>
+				<div class="day__body">
+					<div class="gallery"><img class="" src="https://images.openai.com/static-rsc-4/qQaYvaLqmGC9uLlvC8RSPc_ud9doN2C1fhjtDzvHX8UP8jZmtADHnV3PllJ2D-LSlZ3KGi8KWf3ystSj_mbU621c80d6kz3R5xl3c5GWzfwuAOA00zLsVk86OtxP-FCmk1kyopjjgEwI39mSKP8VUlBS8L9ceuLFZQlXdQgw5OOVwcceMBtYJEsk6Fw5WZsX?purpose=inline" alt="오타고 반도 해안 도로" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/SbidMIXQsM-q2ZwIvMcJD7LD_vnopKQy4JCwlNmjmoCcitigbp8us3nQymSgdC4LA8c0XaioZUgby9prHlM3z07C_6G4PhUfbpjFz_zg0bo-utb8kAjwmrY_pV7u2xrJLVOiB22NThQe1N504C_1Xm15idpmxdPQvEEFhAlw8Nk?purpose=inline" alt="블루펭귄 푸케쿠라" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/cZin06QcLgyv950nz-0uVD6nJ9Lh-WITswM5vknm4RvsjV_XDf9GgMxe-TVp5MUdOp5uSRRD_5pPxo_BfGfRWaTmHbHzG6tgCLf8oeT09Hr3NqF0K0yNR9FqPLqcxzj-hsiD7qmwocs6DNeioEpUwc17NGfJ7xoVPxIa-PihwZ8?purpose=inline" alt="더니든" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+					<ul class="g-list">
+						<li>08:00 ~ 08:30 테아나우 출발, 더니든까지 약 4시간</li>
+						<li>점심 먹고 쉬기</li>
+						<li>오타고 반도 드라이브</li>
+						<li>아르고 야생동물 투어</li>
+					</ul>
+					<img class="g-img" src="https://images.openai.com/static-rsc-4/55tk9cEPIeABqzZKWS8G3pRZFgF7gVprU1m__KtRkCFwmVhYpikAp_gVldUCl1r8HyEGPiXOsjWQF-sZcWt9MiI8slZ-bCfdMD8K0F5o6XVasP6yqT4hu6LiGQgb5iFifVCb94lEviysQ9-HevEgutdif50YyPPzU5cikEROtfFx9N3eDE_fBRLe0piKFH0y07gnf_fI1JHB_iIU2t5WVA?purpose=preview" alt="아르고 야생동물 투어" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+					<div class="price"><div>Natures Wonders 아르고 야생동물 투어<small>1인 · <a href="https://www.natureswonders.co.nz/" target="_blank" rel="noopener">투어 확인</a></small></div><b>NZ$120<small>2인 약 17.3만</small></b></div>
+					<p class="g-p">8륜 차량을 타고 해안의 야생동물 서식지를 둘러보는 투어야. 펭귄 말고 물개 같은 동물도 볼 수 있고, 오프로드 주행도 해 볼 수 있어. 블루펭귄은 다음 날 오아마루에서 보니까, 더니든에서는 다른 동물을 보는 쪽으로 골랐어.</p>
+					<div class="g-label">대안: 블루펭귄 푸케쿠라</div>
+					<img class="g-img" src="https://images.openai.com/static-rsc-4/qsFF3a7leNlVogLd5tpa8YUnSHqYhbSa-89Jc_uTP9ssa-SXW1Iu_Sx3oF4GNX2piXNqx8Ainf38OznP79o7kzbFxfAShbzQUzFWRWFdW8EutJ-s7FtcIikrZoIOqFzU4qmL3f6vvFgj5H7QP-CQ_o29HM03464tUMjUPv35vJS-QMMsaB1A2xEDF0twTVpr6XpYBcvp4KhVBePloyHsKg?purpose=preview" alt="해변으로 올라오는 블루펭귄" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+					<p class="g-p" style="margin-top:8px">해 질 무렵 작은 펭귄들이 해변을 걸어 올라가는 모습을 보는 투어야. 1인 NZ$49(2인 약 7만), 약 1시간 30분이고 더니든 시내에서 차로 약 1시간 걸려. (<a href="https://www.bluepenguins.co.nz/book-your-tour" target="_blank" rel="noopener">예약</a>)</p>
+				</div>
+			</details>
+
+			<details class="month day">
+				<summary><div class="month__head"><span class="month__title">4/21 수 · 모에라키 → 오아마루</span><span class="day__stay">오아마루</span></div></summary>
+				<div class="day__body">
+					<div class="gallery"><img class="" src="https://images.openai.com/static-rsc-4/gR0OQJKvI7UJwt25jY5SD4wZYLDd98XYrFcFkEe6tWCduq_QbcRrGgGvEctnAxSzxEjf2LQo9iq3ZAADF1PskvVw6hEsYdSpMH6OT8fOptNrSetIFmFkKD7FOzGFlwnhmgTWk_m4kcSs_mtndbBuDLNTpEjeQw5mbDIcuKyLRIE?purpose=inline" alt="모에라키 볼더스" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/B3p6q-6v712DgdVB6XaPY3JHlsbSsITbPe-QRP4v4Ydyv7vzGwcuHZ_sgO6hyhxIImkJRimoP49fApS6JfVYHv5ktQIr1PjLUwo426a67PTuQK-0u-6byOW-SxQm4abnPMaN72XqoYa1xhApFvyPTim6WemFmc8aiUY1wYQWGCk?purpose=inline" alt="오아마루 거리" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><img class="" src="https://images.openai.com/static-rsc-4/93RRK94qcPj1eZpBFGPZrno9uGTjE95PHVCZWqXu_vtO41pQsr4nLM0yItyTOKT29iVXtYFe3hBc8Vm-lhq-uI96UGbxw-6iYRogshFQO4LHjJwRgQXNkRr68EH1lDe__qyDeIWlpsqozIlPYk57Zu3eNsJLGH-Tebm2L5bwVh4?purpose=inline" alt="오아마루 펭귄 저녁 관람" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+					<div class="g-label">오전</div>
+					<ul class="g-list"><li>더니든 출발 → 모에라키 볼더스에서 사진 찍고 해변 산책</li></ul>
+					<div class="g-label">오후</div>
+					<ul class="g-list"><li>오아마루로 이동해서 빅토리안 프리싱트(옛 거리) 구경</li><li>카페와 저녁 식사</li></ul>
+					<div class="g-label">저녁: 오아마루 블루펭귄 귀가 관람</div>
+					<img class="g-img" src="https://images.openai.com/static-rsc-4/TQkeG1ZT0YEXyTmOXj3bgfZ-SyQ8xiKshWtIRYm4AL_ZX3Ys84MCR2tg4saMe54iu7RcCzeipkLi2WCCn7JN0Vhu6VObeUO9Jr43ibGy0Cz602l1k5wtbi_dotLP6vM-X6eP8BWpWR0LfCKdxAPoEi67Vkoy31--ZqDwQmOPqQ8?purpose=inline" alt="오아마루 블루펭귄 관람" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+					<table class="g-table">
+						<tr><th>관람 종류</th><th class="num">1인</th><th class="num">2인</th></tr>
+						<tr><td>일반 관람</td><td class="num">NZ$50</td><td class="num">약 7.2만</td></tr>
+						<tr><td>프리미엄 관람</td><td class="num">NZ$70</td><td class="num">약 10만</td></tr>
+					</table>
+					<p class="g-p">세계에서 가장 작은 펭귄이 바다에서 돌아와 집으로 들어가는 모습을 보는 곳이야. 일반 관람으로도 충분해. 4월에는 일몰에 맞춰 대략 오후 5시~6시 30분 사이에 시작해. (<a href="https://www.penguins.co.nz/visit/evening-viewing/" target="_blank" rel="noopener">예약</a>)</p>
+					<p class="g-warn">펭귄을 보호하려고 관람 중에는 사진과 영상 촬영이 금지돼.</p>
+				</div>
+			</details>
+
+			<details class="month day">
+				<summary><div class="month__head"><span class="month__title">4/22 목 · 크라이스트처치 → 오클랜드</span><span class="day__stay">오클랜드</span></div></summary>
+				<div class="day__body">
+					<div class="gallery"><img class="" src="https://images.openai.com/static-rsc-4/Hx5vbX_ScNtchLSTz8JliQsiGtvRqNHOEBvLtSy1cyBvBvGrRbuV6aGmqlBP1MYhAWsv5xqzgxof4jHHSYrtpzmALZR0Q3VKyO-LMCC7gsvVwMs0cduRdbxTxGqXLFHjd-yb7cp69pyJR_1UpR2NoyR5FdMteVpny5OGZt1f39Q?purpose=inline" alt="크라이스트처치 공항" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+					<ul class="g-list">
+						<li>08:00 ~ 08:30 오아마루 출발, 크라이스트처치 공항까지 약 3시간 30분</li>
+						<li>렌터카 반납</li>
+						<li>오클랜드행 국내선 탑승 (직항 약 1시간 20분)</li>
+					</ul>
+					<p class="g-p">렌터카 반납과 공항 이동을 생각하면 국내선은 오후 5시 이후 편이 안전해.</p>
+					<p class="g-warn">이날이 생일이야. 아침부터 운전하고 비행기까지 타는 날이라, 생일 저녁은 오클랜드에 도착한 뒤로 잡아 두자.</p>
+				</div>
+			</details>
+
+			<section class="card">
+				<div class="card__title">숙소 추천</div>
+				<div class="card__sub">1박 20~30만 원 목표로, 렌터카 주차와 위치를 고려한 후보야. 2027년 4월 가격과 예약 가능 여부는 아직 확인 전이야.</div>
+				<div class="hotel__area">퀸즈타운 2박</div>
+				<div class="hotel"><img class="hotel__img" src="https://images.openai.com/static-rsc-4/Xs53u0ZeZ9KC0ZYz-Xxv3JU8yYZibbwjcPXGTezkMYFF6_s2Qyw6EoAm0agBBgeyHKKMNkB4NgNC9kQqR9VRn2-fqJ0OBkJacW95vnFdPUhkN5RIaqqvpylMjbpdzhlMkEMuvWEjCpbe3alxV3ts0CcbFNiGMj0DGOwLLQne8UqpaUCsfkYkI_FsWWKb-C2QPBByq_UHUwKlWCR5gM6mSQ?purpose=preview" alt="Bella Vista Queenstown " loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><div class="hotel__main"><div class="hotel__name">Bella Vista Queenstown <span class="tag">1순위</span></div><div class="hotel__desc">시내까지 걸어서 5~10분, 무료 주차, 깔끔한 모텔형이야. 퀸즈타운은 주차가 까다로워서 무료 주차가 큰 장점이야.</div></div></div>
+				<div class="hotel"><img class="hotel__img" src="https://images.openai.com/static-rsc-4/4nil9o9F1CsIfTUWwXf8l_5zKyHs0A1uRPbRw7Q_XVgzo7wKlV-L0qj5QtJhNSaaZL2GRh4lBiBA4GzNbfDIQQclymxKmbj4TWsKNIook_KAXcT94RlP_frq9iMiTWlM_rNDkfeyhlvPUI2_s0iakEncokPAIIX_RD0NFrqKDuHvyJp1wmijSSBOB34mrJyYqkRnMGQ_jY6ghle_6w4omQ?purpose=preview" alt="Scenic Suites Queenstown" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><div class="hotel__main"><div class="hotel__name">Scenic Suites Queenstown</div><div class="hotel__desc">넓은 스위트룸, 주방·세탁 시설, 호수 전망 객실이 있어. 주차는 미리 확인해야 해.</div></div></div>
+				<div class="hotel__area">테아나우 2박</div>
+				<div class="hotel"><img class="hotel__img" src="https://images.openai.com/static-rsc-4/omU0P1NgpMboS1Mq3TTYSb1dPLvU0exRj7aAkkNtnkBu6YFLQSew1IbH1ZQTfHvrgID1MOM38giDq1p6Eo2y6FIImXM5NbQMyU6wlZbQhFaBQsNjqoCFxczDmTsEiGMQmxdyIpymToLQlWJQRmMrEmVVCIXdPHaxIAQwnMKYF6R5SHISZFgE7P6dLqTWC2F_2GLaCqlDXc93wvHYXtS_Gg?purpose=preview" alt="Radfords on the Lake " loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><div class="hotel__main"><div class="hotel__name">Radfords on the Lake <span class="tag">1순위</span></div><div class="hotel__desc">호수 바로 앞이고 시내까지 걸어갈 수 있는 아파트형이야. 밀포드 다녀와서 호수 보며 쉬기 좋아.</div></div></div>
+				<div class="hotel"><img class="hotel__img" src="https://images.openai.com/static-rsc-4/HuwCN6wsMHwwJ1o8sTFXRYUmIQJYgtJaI3jANATGQd_Z6QAmvEX56DNC7vgM_YhIyEF2bL1ZDPta2i97OF_11oqdHBZEzRuU3h-8XmeworSqOVdApwZiU6x_9jo64Jxzk2pSW6IDgU_50TUWxeDck3lINGgi8EizbQ8Fri4G2OabhvY6bPyTk9worRucvwabQMSN23vwUOgSJexVOXpm9Q?purpose=preview" alt="Fiordland Lakeview Motel and Apartments" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><div class="hotel__main"><div class="hotel__name">Fiordland Lakeview Motel and Apartments</div><div class="hotel__desc">호수 전망에 주방과 주차가 있는 실용적인 아파트형이야.</div></div></div>
+				<div class="hotel__area">더니든 1박</div>
+				<div class="hotel"><img class="hotel__img" src="https://images.openai.com/static-rsc-4/lb7NIcuD-xmoiK2UU146-EwbcVQIz52Rwuqt7147pGw6Sod8r3uSFVLL_BUUUbdW37QCJ5iELAslX2kmnoh5PmbmHvMFvqVwAyOjEgnhSjb0EuUewy4U98kHloi_50g8ODJZzqT3qOrv17lNDEzrmiJyRpyzFrHwgZio8ywFNZXigqabvA2D5ngQVKwhbAp4e9YegfBWuMdg6BE26VwSYQ?purpose=preview" alt="Alexis Motor Lodge & Motels" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><div class="hotel__main"><div class="hotel__name">Alexis Motor Lodge &amp; Motels</div><div class="hotel__desc">중심가 북쪽, 무료 주차, 주방 있는 객실이고 식당·카페가 가까워.</div></div></div>
+				<div class="hotel"><img class="hotel__img" src="https://images.openai.com/static-rsc-4/qD7wRfMVtV6qrvKheKeQlE14CI5aTeZh-cWUHGR1YyEXsEGX_BUet_lXklYNyGbTnV_ZLG_pkWhZhukFXMk-MXpc31WDrcq8hPGkmDsuCUPN8ve_7PEm4UjjXixYjUz1Rj1W4s-cMK-w7NDJmZ7JebdRrestkYN5x6OaKFw003fOBg2aOIx4i1ItwOE7A7DY6rXPQCeUeP20FTCqVbUUwg?purpose=preview" alt="Distinction Dunedin Hotel" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><div class="hotel__main"><div class="hotel__name">Distinction Dunedin Hotel</div><div class="hotel__desc">중심가에 있는 호텔이라 분위기와 편의시설은 낫지만 주차가 유료야.</div></div></div>
+				<div class="hotel__area">오아마루 1박</div>
+				<div class="hotel"><img class="hotel__img" src="https://images.openai.com/static-rsc-4/CQyT25F5bkDpovIinOPTWFyc_E2Ah2LvP-ehusPA86SfQNWJ-A8uJkDnukJprzc_lX87vInxFN_McFatHmST3Wyj-mEYghKHegowbcTDcmf1hx6vX8Kg5YTDnJ7O1_rr2d2LO9NyLBFAQ7f6Kk5c3tnVfwMEtQFI0JDFzIr_TvMPnnXDpyat1I_QuJgMNJ3Ea9r9VhIl2scNgAJ3lS7UHA?purpose=preview" alt="Mariner Suites " loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><div class="hotel__main"><div class="hotel__name">Mariner Suites <span class="tag">1순위</span></div><div class="hotel__desc">항구 근처 부티크 숙소로, 바다 전망 객실이 있고 펭귄 관람 장소와 옛 거리가 가까워. 남섬 마지막 밤이라 분위기도 챙기자.</div></div></div>
+			</section>
+
+			<section class="card">
+				<div class="card__title">렌터카</div>
+				<ul class="facts">
+					<li><span class="k">픽업</span><span class="v">4/16 퀸즈타운 공항</span></li>
+					<li><span class="k">반납</span><span class="v">4/22 크라이스트처치 공항</span></li>
+					<li><span class="k">기간</span><span class="v">약 6일</span></li>
+					<li><span class="k">차량</span><span class="v">소형~준중형 자동변속 (세단이나 소형 SUV면 충분)</span></li>
+					<li><span class="k">보험</span><span class="v">면책금이 낮은 보험</span></li>
+					<li><span class="k">업체</span><span class="v"><a href="https://www.gorentals.co.nz/" target="_blank" rel="noopener">GO Rentals</a> · <a href="https://www.touchdowncarrental.co.nz/" target="_blank" rel="noopener">Touchdown</a></span></li>
+				</ul>
+				<p class="g-warn">퀸즈타운에서 빌려 크라이스트처치에 반납하면 편도 반납비가 NZ$300~700 붙을 수 있어. 업체마다 차이가 커서 최종 결제 금액을 꼭 비교해야 해.</p>
+			</section>
+
+			<section class="card">
+				<div class="card__title">예산 · 2인</div>
+				<table class="g-table">
+					<tr><th>항목</th><th class="num">예상 비용</th></tr>
+					<tr><td>숙박 6박</td><td class="num">120~160만</td></tr>
+					<tr><td>렌터카 + 편도 반납 + 보험</td><td class="num">65~105만</td></tr>
+					<tr><td>기름값</td><td class="num">13~18만</td></tr>
+					<tr><td>밀포드 크루즈</td><td class="num">약 26만</td></tr>
+					<tr><td>아르고 야생동물 투어</td><td class="num">약 17.3만</td></tr>
+					<tr><td>오아마루 펭귄 관람</td><td class="num">약 7.2만</td></tr>
+					<tr><td>제트보트 + 루지</td><td class="num">약 43만</td></tr>
+					<tr><td>식비</td><td class="num">45~60만</td></tr>
+					<tr><td>주차 및 기타</td><td class="num">5~10만</td></tr>
+					<tr class="total"><td>합계</td><td class="num">약 342~447만</td></tr>
+				</table>
+				<div class="big">준비 예산 약 395만 원</div>
+				<p class="g-p">합계 범위(342~447만)의 중간값이야. 크라이스트처치 → 오클랜드 국내선, 오클랜드 2박, 쇼핑과 개인 경비는 따로야.</p>
+			</section>
+
+			<section class="card">
+				<div class="card__title">예약 순서</div>
+				<ol class="g-list">
+					<li>퀸즈타운 → 크라이스트처치 편도 렌터카</li>
+					<li>밀포드 사운드 크루즈</li>
+					<li>오아마루 펭귄 관람</li>
+					<li>더니든 아르고 야생동물 투어</li>
+					<li>퀸즈타운 액티비티</li>
+					<li>숙소 4곳</li>
+					<li>크라이스트처치 → 오클랜드 국내선</li>
+				</ol>
+			</section>
+		</div>
 	</div>
 
 	<p class="tip">체크하면 바로 저장돼. 단, 이 기기 브라우저에만 저장되니까 다른 폰에서는 따로 체크해야 해.</p>
@@ -384,8 +628,8 @@ const LEGS = [
 	{ date: '4/11', dow: '일', title: '인천 → 마닐라', time: '06:35', sub: '필리핀 2박 · 숙소 예약 완료 (15만) · 항공 33만' },
 	{ date: '4/13', dow: '화', title: '마닐라 → 시드니', time: '23:0?', sub: '야간 비행이라 기내 1박 · 항공 73만' },
 	{ date: '4/14', dow: '수', title: '시드니 도착', sub: '호주 2박 · 숙소는 1월에 예약' },
-	{ date: '4/16', dow: '금', title: '시드니 → 퀸즈타운', time: '11:35?', sub: '뉴질랜드 8박 · 항공 82만 · 입국 때 음식물 신고가 엄격함', warn: '퀸즈타운 → 오클랜드 이동 수단이 아직 비어 있어' },
-	{ date: '4/22', dow: '목', title: '생일 🎂' },
+	{ date: '4/16', dow: '금', title: '시드니 → 퀸즈타운', time: '11:35?', sub: '뉴질랜드 8박 (남섬 렌터카 6박 + 오클랜드 2박) · 항공 82만 · 입국 때 음식물 신고가 엄격함' },
+	{ date: '4/22', dow: '목', title: '크라이스트처치 → 오클랜드', sub: '렌터카 반납 후 국내선 · 생일 🎂' },
 	{ date: '4/24', dow: '토', title: '오클랜드 → 인천', time: '11:05', sub: '항공 145만' },
 ];
 
@@ -397,9 +641,9 @@ const HONEY_ITEMS = [
 	{ id: 'm7', month: '3월', text: '비자 2인', note: '호주 ETA · 뉴질랜드 NZeTA + IVL (필리핀은 무비자 30일)' },
 	{ id: 'n5', text: '필리핀 eTravel 등록', note: '입국 72시간 전부터 온라인으로' },
 	{ id: 'j6', month: '1월', text: '호주 숙소 2일' },
-	{ id: 'n2', text: '뉴질랜드 숙소 8박', note: '4/16 ~ 4/24' },
-	{ id: 'n3', text: '퀸즈타운 → 오클랜드 이동', note: '국내선, 또는 렌트 편도 + 쿡해협 페리 중 정하기' },
-	{ id: 'd6', month: '12월', text: '렌트' },
+	{ id: 'n2', text: '뉴질랜드 숙소 (남섬 6박 + 오클랜드 2박)', note: '남섬 4곳은 뉴질랜드 가이드 숙소 추천 참고 · 오클랜드 2박은 미정' },
+	{ id: 'n9', text: '크라이스트처치 → 오클랜드 국내선 (4/22)', note: '렌터카 반납 시간을 생각해서 오후 5시 이후 편' },
+	{ id: 'd6', month: '12월', text: '렌트', note: '4/16 퀸즈타운 공항 픽업 → 4/22 크라이스트처치 공항 반납 · 편도 반납비 포함한 최종 금액 비교' },
 	{ id: 't6', text: '렌트 보증금', note: '운전자 본인 명의 신용카드' },
 	{ id: 't3', text: '국제운전면허증', note: '국내 면허증도 같이 · 뉴질랜드는 좌측통행' },
 	{ id: 'd8', month: '12월', text: '투어' },
@@ -516,6 +760,43 @@ document.querySelectorAll('.switch button').forEach(b => b.addEventListener('cli
 let firstView = location.hash.slice(1);
 if (!firstView) { try { firstView = localStorage.getItem(VIEW_KEY) || ''; } catch (e) {} }
 showView(document.getElementById('view-' + firstView) ? firstView : 'wedding');
+
+const HM_TAB_KEY = 'fqc_honeymoon_tab';
+function showHmTab(name) {
+	document.querySelectorAll('.hm-tab').forEach(t => t.classList.toggle('active', t.dataset.hmtab === name));
+	document.querySelectorAll('.hm-panel').forEach(p => p.classList.toggle('active', p.id === 'hm-panel-' + name));
+	try { localStorage.setItem(HM_TAB_KEY, name); } catch (e) {}
+	if (name === 'nz') initNzMap();
+}
+
+// 원문 지도에 있던 10곳, 방문 순서대로.
+const NZ_PLACES = [
+	['퀸즈타운 공항', -45.0211, 168.7392], ['퀸즈타운', -45.0312, 168.6626], ['글레노키', -44.8509, 168.3888],
+	['테아나우', -45.4145, 167.7180], ['밀포드 사운드', -44.6717, 167.9256], ['더니든', -45.8788, 170.5028],
+	['블루펭귄 푸케쿠라', -45.7747, 170.7286], ['모에라키 볼더스', -45.3452, 170.8283], ['오아마루', -45.0966, 170.9714],
+	['크라이스트처치 공항', -43.4894, 172.5322],
+];
+let nzMap;
+function initNzMap() {
+	// 숨겨진 탭에서 만들어진 지도는 크기가 0이라, 탭이 보일 때 만들고 크기를 다시 잰다.
+	if (nzMap) { nzMap.invalidateSize(); return; }
+	if (typeof L === 'undefined') return;
+	nzMap = L.map('nz-map', { scrollWheelZoom: false });
+	L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+		attribution: 'Tiles &copy; Esri', maxZoom: 16,
+	}).addTo(nzMap);
+	L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(nzMap);
+	const pts = NZ_PLACES.map(p => [p[1], p[2]]);
+	L.polyline(pts, { color: '#b5a696', weight: 2, opacity: .7, dashArray: '4 6' }).addTo(nzMap);
+	NZ_PLACES.forEach(([name, lat, lng], i) => L.marker([lat, lng], {
+		icon: L.divIcon({ className: '', html: `<div class="nz-pin">${i + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }),
+	}).bindPopup(`${i + 1}. ${name}`).addTo(nzMap));
+	nzMap.fitBounds(pts, { padding: [20, 20] });
+}
+document.querySelectorAll('.hm-tab').forEach(t => t.addEventListener('click', () => showHmTab(t.dataset.hmtab)));
+let firstHmTab = 'plan';
+try { firstHmTab = localStorage.getItem(HM_TAB_KEY) || 'plan'; } catch (e) {}
+showHmTab(document.getElementById('hm-panel-' + firstHmTab) ? firstHmTab : 'plan');
 </script>
 </body>
 </html>
