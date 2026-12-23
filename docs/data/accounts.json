@@ -1,18 +1,20 @@
 [
   {
-    "label": "신랑측",
+    "label": "신랑 측",
+    "side": "groom",
     "items": [
-      { "bank": "카카오뱅크", "number": "3333-00-0000000", "holder": "오승철" },
-      { "bank": "국민은행", "number": "000-000000-00-000", "holder": "오아버지" },
-      { "bank": "신한은행", "number": "000-000-000000", "holder": "오어머니" }
+      { "relation": "신랑", "holder": "오승철", "bank": "카카오뱅크", "number": "" },
+      { "relation": "아버지", "holder": "오종규", "bank": "국민은행", "number": "" },
+      { "relation": "어머니", "holder": "최옥점", "bank": "토스뱅크", "number": "" }
     ]
   },
   {
-    "label": "신부측",
+    "label": "신부 측",
+    "side": "bride",
     "items": [
-      { "bank": "카카오뱅크", "number": "3333-00-0000000", "holder": "정현지" },
-      { "bank": "국민은행", "number": "000-000000-00-000", "holder": "정아버지" },
-      { "bank": "신한은행", "number": "000-000-000000", "holder": "정어머니" }
+      { "relation": "신부", "holder": "정현지", "bank": "카카오뱅크", "number": "" },
+      { "relation": "아버지", "holder": "정수동", "bank": "국민은행", "number": "" },
+      { "relation": "어머니", "holder": "김환숙", "bank": "카카오뱅크", "number": "" }
     ]
   }
 ]
