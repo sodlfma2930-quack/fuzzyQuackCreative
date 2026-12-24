@@ -10,26 +10,35 @@
 	<style>
 		*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 		body { font-family: 'Noto Sans KR', -apple-system, sans-serif; background: #0a0a0a; color: #f5f5f7; min-height: 100vh; }
-		.container { max-width: 552px; margin: 0 auto; padding: 32px 16px 48px; }
-		.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+		.container { display: flex; flex-direction: column; max-width: 552px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; padding: 10px 16px 16px; }
+		.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
 		.header h1 { font-size: 22px; font-weight: 500; }
-		.back { color: #a1a1a6; font-size: 13px; text-decoration: none; }
+		.back { color: #a1a1a6; font-size: 14px; text-decoration: none; padding: 12px; margin-right: -12px; }
 		.back:hover { color: #f5f5f7; }
 
 		.hud { display: flex; justify-content: space-between; font-size: 13px; color: #a1a1a6; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
 		.hud b { color: #f5f5f7; font-weight: 700; font-size: 16px; margin-left: 4px; }
 
-		.stage { position: relative; border-radius: 18px; overflow: hidden; aspect-ratio: 400 / 420; background: #cfeaf5; }
-		canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-		.overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 34px 24px 0; text-align: center; color: #4a3b47; pointer-events: none; }
+		.play { flex: 1; display: flex; flex-direction: column; gap: 12px; touch-action: none; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+		.stage { position: relative; width: min(100%, max(240px, (100vh - 274px) * .952)); width: min(100%, max(240px, (100dvh - 274px) * .952)); margin: 0 auto; border-radius: 18px; overflow: hidden; aspect-ratio: 400 / 420; background: #cfeaf5; }
+		canvas { display: block; width: 100%; height: 100%; }
+		.overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 34px 24px 0; text-align: center; color: #4a3b47; animation: appear .3s; }
+		@keyframes appear { from { opacity: 0; } }
 		.overlay[hidden] { display: none; }
 		.overlay h2 { font-size: 30px; font-weight: 700; line-height: 1.25; }
 		.overlay p { font-size: 14px; line-height: 1.6; margin-top: 6px; word-break: keep-all; }
-		.overlay button { pointer-events: auto; margin-top: 14px; padding: 12px 30px; border: none; border-radius: 999px; background: #4a3b47; color: #fff; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+		.overlay button { margin-top: 14px; padding: 14px 40px; border: none; border-radius: 999px; background: #4a3b47; color: #fff; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 		.overlay button:hover { background: #64505f; }
 		.overlay button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-		.rules { list-style: none; font-size: 13px; color: #a1a1a6; line-height: 1.9; margin-top: 16px; word-break: keep-all; }
+		.pad { flex: 1; display: grid; place-items: center; min-height: 128px; padding: 10px 16px; border: 1px solid #2c2c2e; border-radius: 18px; background: #161618; }
+		.pad > * { grid-area: 1 / 1; }
+		.pad b { visibility: hidden; font-size: 24px; font-weight: 700; }
+		.playing .pad b { visibility: visible; }
+		.playing .rules { visibility: hidden; }
+		.playing .play:active .pad { background: #2c2c2e; }
+		.rules { list-style: none; font-size: 13px; color: #a1a1a6; line-height: 1.8; word-break: keep-all; }
+		@media (max-width: 340px) { .rules { font-size: 12px; line-height: 1.6; } .rules li:last-child { display: none; } }
 	</style>
 </head>
 <body>
@@ -45,21 +54,26 @@
 		<span>최고<b id="best">0</b></span>
 	</div>
 
-	<div class="stage">
-		<canvas id="game" aria-label="오리가 장애물을 뛰어넘는 달리기 게임"></canvas>
-		<div class="overlay" id="overlay">
-			<h2 id="ovTitle">흑돼지가 쫓아온다!</h2>
-			<p id="ovText">화면을 누르면 오리가 점프해.</p>
-			<button id="startBtn">시작</button>
+	<div class="play" id="play">
+		<div class="stage">
+			<canvas id="game" aria-label="오리가 장애물과 날아오는 음식을 뛰어넘는 달리기 게임"></canvas>
+			<div class="overlay" id="overlay">
+				<h2 id="ovTitle">흑돼지가 쫓아온다!</h2>
+				<p id="ovText">아무 데나 누르면 시작하고, 누를 때마다 점프해.</p>
+				<button id="startBtn">시작</button>
+			</div>
+		</div>
+		<div class="pad">
+			<ul class="rules">
+				<li>공중에서 한 번 더 누르면 2단 점프를 해.</li>
+				<li>흑돼지 머리 위에 !가 뜨면 음식이 날아와. 뛰어서 피해.</li>
+				<li>부딪히면 흑돼지가 가까워지고, 세 번 부딪히면 잡혀.</li>
+				<li>하트 10개를 모을 때마다 흑돼지가 한 걸음 물러나.</li>
+				<li>컴퓨터에서는 스페이스바로 점프해.</li>
+			</ul>
+			<b aria-hidden="true">점프!</b>
 		</div>
 	</div>
-
-	<ul class="rules">
-		<li>공중에서 한 번 더 누르면 2단 점프를 해.</li>
-		<li>부딪히면 흑돼지가 가까워지고, 세 번 부딪히면 잡혀.</li>
-		<li>하트 10개를 모을 때마다 흑돼지가 한 걸음 물러나.</li>
-		<li>컴퓨터에서는 스페이스바로 점프해.</li>
-	</ul>
 </div>
 
 <script>
@@ -69,6 +83,12 @@ const PIG_X = [105, 68, 32, -4]; // 남은 목숨(0~3)별 흑돼지 위치
 const GRAVITY = 2200, JUMP = 760, JUMP2 = 640;
 const SPEED_START = 190, SPEED_MAX = 340;
 const HEARTS_PER_LIFE = 10;
+const EARLY_TAP = .15; // 착지 직전에 누른 점프를 기억해 두는 시간(초)
+const WINDUP = .75, FLIGHT = .5; // 흑돼지가 던지려고 겨누는 시간과 음식이 오리까지 날아오는 시간(초)
+const FOOD_CLEAR = .75; // 음식이 오는 때와 장애물이 오는 때를 떼어 놓는 간격(초)
+const FOOD_GRAVITY = 500;
+const PLATE_AT = .4, OVER_WAIT = 1.1, RESTART_WAIT = 1.6; // 잡힌 뒤 접시가 나오는 때, 결과가 뜨는 때, 다시 시작할 수 있는 때(초)
+const PLATE_X = 215;
 const BEST_KEY = 'fqc_minigame_best';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -138,6 +158,36 @@ const giftSvg = svg(42, 44, outlined('#5b4a57', `
 const heartSvg = svg(26, 24, outlined('#fff', `
 	<path d="M13 21 Q1 12 4 6 Q8 1 13 7 Q18 1 22 6 Q25 12 13 21Z" fill="#ff5c7c"/>`));
 
+const appleSvg = svg(36, 36, `<path d="M18 11 Q18 5 22 3" fill="none" stroke="#5b4a57" stroke-width="3" stroke-linecap="round"/>` + outlined('#5b4a57', `
+	<path d="M18 11 Q10 5 5 12 Q1 21 9 30 Q13 34 18 31 Q23 34 27 30 Q35 21 31 12 Q26 5 18 11Z" fill="#ef4f5f"/>`) + `
+	<path d="M21 8 Q25 2 31 5 Q28 11 21 8Z" fill="#6dbb5f"/>
+	<path d="M9 14 Q6 19 9 24" fill="none" stroke="#ffb1b9" stroke-width="3" stroke-linecap="round"/>`);
+
+const cornSvg = svg(36, 36, outlined('#5b4a57', `
+	<ellipse cx="18" cy="15" rx="8" ry="12" fill="#ffd34d"/>
+	<path d="M18 33 Q5 29 7 14 Q15 20 18 33 Q21 20 29 14 Q31 29 18 33Z" fill="#7cc46b"/>`) + `
+	<path d="M14 7 V17 M18 5 V21 M22 7 V17 M11 11 H25 M11 15 H25" stroke="#e5a92a" stroke-width="1.500"/>`);
+
+const melonSvg = svg(36, 36, outlined('#5b4a57', `
+	<path d="M3 12 Q18 2 33 12 L18 33Z" fill="#4fa65a"/>`) + `
+	<path d="M6 14 Q18 7 30 14 L18 31Z" fill="#fff"/><path d="M8 15 Q18 10 28 15 L18 29Z" fill="#ff5f6e"/>
+	<path d="M14 16 v2 M22 16 v2 M18 20 v2" stroke="#2b2430" stroke-width="2.200" stroke-linecap="round"/>`);
+
+const plateSvg = svg(170, 110, outlined('#5b4a57', `
+	<ellipse cx="85" cy="88" rx="80" ry="17" fill="#fff"/>`) + `
+	<ellipse cx="85" cy="85" rx="62" ry="11" fill="#e6ebf3"/>` + outlined('#4d7f43', `
+	<path d="M26 84 Q20 70 36 72 Q40 60 54 68 Q70 58 86 68 Q104 58 118 68 Q134 60 136 73 Q152 72 144 85 Q86 98 26 84Z" fill="#8fd07c"/>`) + outlined('#6b3615', `
+	<path d="M118 46 L141 23" stroke-width="9" stroke="#6b3615"/>
+	<circle cx="139" cy="19" r="6" fill="#fff6e6"/><circle cx="146" cy="25" r="6" fill="#fff6e6"/>
+	<ellipse cx="76" cy="56" rx="48" ry="31" fill="#d98232"/>
+	<path d="M84 66 Q82 42 104 38 Q122 34 126 46 Q124 66 104 76 Q90 80 84 66Z" fill="#e39440"/>`) + `
+	<path d="M119 45 L140 24" stroke="#fff6e6" stroke-width="7" stroke-linecap="round"/>
+	<path d="M44 58 Q56 44 70 56 Q70 74 54 74 Q44 70 44 58Z" fill="#c36c22" stroke="#6b3615" stroke-width="2.500" stroke-linejoin="round"/>
+	<path d="M42 41 Q56 29 76 31" fill="none" stroke="#ffd08a" stroke-width="5" stroke-linecap="round"/>
+	<path d="M100 47 Q108 42 115 44" fill="none" stroke="#ffd9a0" stroke-width="4" stroke-linecap="round"/>
+	<g transform="translate(36 77)"><circle cx="-6" cy="0" r="5.500" fill="#ff8fab"/><circle cx="6" cy="0" r="5.500" fill="#ff8fab"/><circle cx="0" cy="-6" r="5.500" fill="#ff8fab"/><circle cx="0" cy="6" r="5.500" fill="#ff8fab"/><circle r="4" fill="#ffe08a"/></g>
+	<circle cx="134" cy="80" r="7" fill="#ef4f5f" stroke="#5b4a57" stroke-width="2"/>`);
+
 function loadImage(source) {
 	const img = new Image();
 	img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
@@ -154,6 +204,9 @@ const OBSTACLES = [
 	{ img: loadImage(giftSvg), w: 42, h: 44 },
 ];
 const heartImg = loadImage(heartSvg);
+const FOODS = [appleSvg, cornSvg, melonSvg].map(loadImage);
+const plateImg = loadImage(plateSvg);
+const pick = list => list[Math.floor(Math.random() * list.length)];
 
 /* ---------- 상태 ---------- */
 let g;
@@ -164,10 +217,11 @@ function reset(mode) {
 	g = {
 		mode, // ready | play | over
 		t: 0, dist: 0, speed: SPEED_START, hearts: 0, lives: 3,
-		duck: { y: GROUND, vy: 0, jumps: 0 },
+		duck: { y: GROUND, vy: 0, jumps: 0, early: 0 },
 		pig: { x: PIG_X[3], y: GROUND, vy: 0 },
-		obstacles: [], items: [], pops: [],
-		nextSpawn: 1.2, safe: 0, shake: 0, overAt: 0,
+		obstacles: [], items: [], pops: [], foods: [],
+		nextSpawn: 1.2, nextThrow: 7, windup: 0, foodImg: null,
+		safe: 0, shake: 0, overAt: 0, served: false,
 	};
 }
 
@@ -175,18 +229,17 @@ const score = () => Math.floor(g.dist / 20) + g.hearts * 10;
 
 function jump() {
 	const d = g.duck;
-	if (g.mode !== 'play' || d.jumps >= 2) return;
+	if (d.jumps >= 2) { d.early = EARLY_TAP; return; }
 	d.vy = -(d.jumps === 0 ? JUMP : JUMP2);
 	d.jumps++;
 }
 
 function spawn() {
-	const pick = () => OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)];
-	const first = pick();
+	const first = pick(OBSTACLES);
 	g.obstacles.push({ ...first, x: W + 40 });
 	let width = first.w;
 	if (g.dist > 6000 && Math.random() < .3) {
-		const second = pick();
+		const second = pick(OBSTACLES);
 		g.obstacles.push({ ...second, x: W + 40 + first.w - 4 });
 		width += second.w;
 	}
@@ -199,6 +252,23 @@ function spawn() {
 	// 빨라질수록 간격을 줄이되, 착지하고 다시 뛸 시간은 남긴다.
 	const ease = (g.speed - SPEED_START) / (SPEED_MAX - SPEED_START);
 	g.nextSpawn = 1.35 - ease * .25 + Math.random() * .8;
+}
+
+// 음식과 장애물이 겹쳐 와서 못 피하는 일이 없게, 앞뒤가 빌 때까지 기다렸다가 겨눈다.
+function aim() {
+	const arrive = WINDUP + FLIGHT;
+	g.nextSpawn = Math.max(g.nextSpawn, arrive + FOOD_CLEAR - (W + 40 - DUCK_X) / g.speed);
+	if (g.obstacles.some(o => (o.x + o.w / 2 - DUCK_X) / g.speed > arrive - FOOD_CLEAR)) return;
+	g.windup = WINDUP;
+	g.foodImg = pick(FOODS);
+}
+
+function throwFood() {
+	const x = g.pig.x + 26, y = g.pig.y - 84;
+	const drop = GROUND - 26 - y;
+	g.foods.push({ img: g.foodImg, x, y, vx: (DUCK_X - x) / FLIGHT, vy: drop / FLIGHT - FOOD_GRAVITY * FLIGHT / 2 });
+	g.windup = 0;
+	g.nextThrow = 4 + Math.random() * 4;
 }
 
 function fall(body, dt) {
@@ -216,7 +286,10 @@ function hit() {
 	g.shake = calm ? 0 : .3;
 	if (g.lives > 0) return;
 	g.mode = 'over';
+	document.body.classList.remove('playing');
 	g.overAt = g.t;
+	g.foods = [];
+	g.pops.push({ x: DUCK_X + 20, y: Math.min(g.duck.y, GROUND) - 70, age: 0, text: '꽥!!', size: 34 });
 	g.isBest = score() > best;
 	if (g.isBest) {
 		best = score();
@@ -233,7 +306,13 @@ function update(dt) {
 		fall(g.duck, dt);
 		fall(g.pig, dt);
 		g.pig.x += (PIG_X[0] - 24 - g.pig.x) * Math.min(1, dt * 6);
-		if (g.t - g.overAt > .7) showOver();
+		if (!g.served && g.t - g.overAt > PLATE_AT) {
+			g.served = true;
+			g.obstacles = [];
+			g.items = [];
+			g.shake = calm ? 0 : .25;
+		}
+		if (g.t - g.overAt > OVER_WAIT) showOver();
 		return;
 	}
 	if (g.mode !== 'play') return;
@@ -243,9 +322,20 @@ function update(dt) {
 	g.dist += move;
 	g.safe = Math.max(0, g.safe - dt);
 
-	if (fall(g.duck, dt)) g.duck.jumps = 0;
+	g.duck.early -= dt;
+	if (fall(g.duck, dt)) {
+		g.duck.jumps = 0;
+		if (g.duck.early > 0) { g.duck.early = 0; jump(); }
+	}
 	fall(g.pig, dt);
-	g.pig.x += (PIG_X[g.lives] - g.pig.x) * Math.min(1, dt * 4);
+	// 던질 때는 뒤로 물러나서, 흑돼지가 가까이 있어도 음식을 보고 피할 틈이 생긴다.
+	g.pig.x += (PIG_X[g.windup > 0 ? 3 : g.lives] - g.pig.x) * Math.min(1, dt * (g.windup > 0 ? 6 : 4));
+
+	g.nextThrow -= dt;
+	if (g.windup > 0) {
+		g.windup -= dt;
+		if (g.windup <= 0) throwFood();
+	} else if (g.nextThrow <= 0) aim();
 
 	g.nextSpawn -= dt;
 	if (g.nextSpawn <= 0) spawn();
@@ -261,6 +351,19 @@ function update(dt) {
 		if (g.mode === 'over') return;
 	}
 	g.obstacles = g.obstacles.filter(o => o.x > -120);
+
+	for (const f of g.foods) {
+		f.x += f.vx * dt;
+		f.vy += FOOD_GRAVITY * dt;
+		f.y += f.vy * dt;
+		if (f.y > GROUND - 12) { f.y = GROUND - 12; f.vy = -170; }
+		if (g.safe > 0 || Math.abs(f.x - DUCK_X) > 24 || g.duck.y < f.y - 4) continue;
+		g.pops.push({ x: DUCK_X, y: g.duck.y - 60, age: 0, text: '퍽!', size: 24 });
+		f.x = W * 2;
+		hit();
+		if (g.mode === 'over') return;
+	}
+	g.foods = g.foods.filter(f => f.x < W + 30);
 
 	g.items = g.items.filter(it => {
 		it.x -= move;
@@ -346,6 +449,69 @@ function drawRunner(images, x, body, size) {
 	ctx.restore();
 }
 
+function drawFood(img, x, y, angle) {
+	ctx.save();
+	ctx.translate(x, y);
+	ctx.rotate(angle);
+	ctx.drawImage(img, -17, -17, 34, 34);
+	ctx.restore();
+}
+
+function drawPlate(age) {
+	const y = GROUND + 14;
+	ctx.save();
+	ctx.translate(PLATE_X, y - 52);
+	ctx.rotate(calm ? 0 : g.t * .5);
+	ctx.fillStyle = 'rgba(255,214,92,.5)';
+	for (let i = 0; i < 12; i++) {
+		ctx.rotate(Math.PI / 6);
+		ctx.beginPath();
+		ctx.moveTo(0, 0);
+		ctx.lineTo(-17, -118);
+		ctx.lineTo(17, -118);
+		ctx.fill();
+	}
+	ctx.restore();
+
+	// 살짝 커졌다가 제 크기로 돌아오며 튀어나온다.
+	const p = calm ? 0 : Math.min(1, age / .4) - 1;
+	const size = 1 + 3.6 * p ** 3 + 2.6 * p ** 2;
+	ctx.save();
+	ctx.translate(PLATE_X, y);
+	ctx.scale(size, size);
+	ctx.drawImage(plateImg, -92, -114, 184, 119);
+	ctx.restore();
+
+	ctx.strokeStyle = '#fff';
+	ctx.lineWidth = 5;
+	ctx.lineCap = 'round';
+	for (const i of [-1, 0, 1]) {
+		const rise = (g.t * .7 + (i + 1) / 3) % 1;
+		const x = PLATE_X - 8 + i * 26, top = y - 104 - rise * 22;
+		ctx.globalAlpha = Math.sin(rise * Math.PI) * .9;
+		ctx.beginPath();
+		ctx.moveTo(x, top + 22);
+		ctx.quadraticCurveTo(x - 9, top + 14, x, top + 8);
+		ctx.quadraticCurveTo(x + 9, top + 2, x, top - 6);
+		ctx.stroke();
+	}
+	ctx.globalAlpha = 1;
+}
+
+function drawSmoke(age) {
+	if (age < 0 || age > .55) return;
+	const p = age / .55;
+	ctx.fillStyle = '#fff';
+	ctx.globalAlpha = 1 - p * p;
+	for (let i = 0; i < 9; i++) {
+		const a = i * .7, far = 20 + p * 74;
+		ctx.beginPath();
+		ctx.arc(180 + Math.cos(a) * far, GROUND - 42 + Math.sin(a) * far * .7, 32 * (1 - p * .5), 0, 7);
+		ctx.fill();
+	}
+	ctx.globalAlpha = 1;
+}
+
 function draw() {
 	ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
 	if (g.shake > 0) ctx.translate(Math.sin(g.t * 90) * 5, 0);
@@ -354,10 +520,26 @@ function draw() {
 	for (const o of g.obstacles) ctx.drawImage(o.img, o.x, GROUND - o.h + 4, o.w, o.h);
 	for (const it of g.items) ctx.drawImage(heartImg, it.x - 12, it.y - 11 + Math.sin(g.t * 5 + it.x / 40) * 3, 24, 22);
 
+	const over = g.mode === 'over' ? g.t - g.overAt : 0;
+	if (g.served) drawPlate(over - PLATE_AT);
 	drawRunner(pigImg, g.pig.x, g.pig, PIG_SIZE);
-	if (!(g.mode === 'play' && g.safe > 0 && Math.floor(g.t * 12) % 2)) drawRunner(duckImg, DUCK_X, g.duck, DUCK_SIZE);
+	if (!g.served && !(g.mode === 'play' && g.safe > 0 && Math.floor(g.t * 12) % 2)) drawRunner(duckImg, DUCK_X, g.duck, DUCK_SIZE);
+
+	for (const f of g.foods) drawFood(f.img, f.x, f.y, g.t * 9);
+	if (g.mode === 'play' && g.windup > 0) {
+		drawFood(g.foodImg, g.pig.x + 26, g.pig.y - 84, Math.sin(g.t * 30) * .25);
+		ctx.font = "700 34px 'Noto Sans KR', sans-serif";
+		ctx.textAlign = 'center';
+		ctx.lineWidth = 6;
+		ctx.lineJoin = 'round';
+		ctx.strokeStyle = '#fff';
+		ctx.fillStyle = '#e0263f';
+		ctx.strokeText('!', g.pig.x + 54, g.pig.y - 78);
+		ctx.fillText('!', g.pig.x + 54, g.pig.y - 78);
+	}
 
 	if (g.mode === 'over') {
+		drawSmoke(over - PLATE_AT + .12);
 		for (let i = 0; i < 3; i++) {
 			const p = ((g.t - g.overAt) * .6 + i / 3) % 1;
 			ctx.globalAlpha = 1 - p;
@@ -366,10 +548,10 @@ function draw() {
 		ctx.globalAlpha = 1;
 	}
 
-	ctx.font = "700 15px 'Noto Sans KR', sans-serif";
 	ctx.textAlign = 'center';
 	ctx.fillStyle = '#d63a5c';
 	for (const p of g.pops) {
+		ctx.font = `700 ${p.size || 15}px 'Noto Sans KR', sans-serif`;
 		ctx.globalAlpha = 1 - p.age / .7;
 		ctx.fillText(p.text, p.x, p.y - 14 - p.age * 40);
 	}
@@ -385,7 +567,7 @@ function drawHud() {
 
 function showOver() {
 	if (!el('overlay').hidden) return;
-	el('ovTitle').textContent = '잡혔다!';
+	el('ovTitle').textContent = '오리치킨 완성!';
 	el('ovText').textContent = g.isBest ? `${score()}점, 최고 기록이야!` : `${score()}점 · 최고 기록은 ${best}점`;
 	el('startBtn').textContent = '다시 하기';
 	el('overlay').hidden = false;
@@ -393,18 +575,30 @@ function showOver() {
 
 function start() {
 	reset('play');
+	document.body.classList.add('playing');
 	el('overlay').hidden = true;
 	el('startBtn').blur();
 }
 
-canvas.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
-el('startBtn').addEventListener('click', start);
+function press() {
+	if (g.mode === 'play') return jump();
+	// 연타하던 손가락이 결과를 보기도 전에 다시 시작시키지 않게 잠깐 막는다.
+	if (g.mode === 'over' && g.t - g.overAt < RESTART_WAIT) return;
+	start();
+}
+
+el('play').addEventListener('pointerdown', e => {
+	if (e.button !== 0) return;
+	e.preventDefault();
+	press();
+});
+// 화면 낭독기는 pointerdown 없이 click 만 보낸다.
+el('startBtn').addEventListener('click', () => { if (g.mode !== 'play') press(); });
 document.addEventListener('keydown', e => {
 	if (e.code !== 'Space' && e.code !== 'ArrowUp') return;
 	if (e.target.closest('a, button')) return;
 	e.preventDefault();
-	if (e.repeat) return;
-	if (!el('overlay').hidden) start(); else jump();
+	if (!e.repeat) press();
 });
 addEventListener('resize', resize);
 
