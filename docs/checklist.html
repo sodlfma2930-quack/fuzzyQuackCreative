@@ -71,6 +71,11 @@
 		.g-table td:first-child { color: var(--sub); white-space: nowrap; }
 		.g-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 		.g-table tr.total td { color: var(--text); font-weight: 500; }
+		.stay-btn { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; white-space: nowrap; color: var(--text); text-align: left; cursor: pointer; }
+		.stay-btn::after { content: '▼'; display: inline-block; margin-left: 3px; font-size: 8px; color: #64b5ff; transition: transform .15s; }
+		.stay-btn[aria-expanded="true"]::after { transform: rotate(180deg); }
+		.g-table .stay-row td { border-top: 0; padding-top: 0; white-space: normal; }
+		.stay { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,.05); color: var(--text); }
 		.g-table--cost th:first-child { width: 1%; white-space: nowrap; }
 		.g-table--cost .tag { margin-left: 0; }
 		.g-table--cost .nowrap { white-space: nowrap; }
@@ -218,16 +223,24 @@
 				<div id="nz-map" class="nz-map"></div>
 				<p class="foot" style="margin:0 0 12px">핀 사이는 직선으로 이었어. 실제 운전 경로는 <a href="https://www.google.com/maps/dir/Queenstown/Milford+Sound/Te+Anau/Dunedin/Moeraki+Boulders/Oamaru/Twizel/Lake+Pukaki/Lake+Tekapo/Christchurch/Christchurch+Airport" target="_blank" rel="noopener">구글 지도로 보기</a></p>
 				<table class="g-table">
-					<tr><th>날짜</th><th>숙박</th><th>주요 일정</th></tr>
-					<tr><td>4/16 금</td><td>퀸즈타운</td><td>렌터카 픽업, 시내 구경, 생필품 구매</td></tr>
-					<tr><td>4/17 토</td><td>퀸즈타운</td><td>와나카와 그 근처 구경</td></tr>
-					<tr><td>4/18 일</td><td>테아나우</td><td>밀포드 사운드 크루즈 보고 테아나우로</td></tr>
-					<tr><td>4/19 월</td><td>더니든</td><td>더니든 시내, 오타고 반도 드라이브</td></tr>
-					<tr><td>4/20 화</td><td>트와이젤</td><td>모에라키 볼더스, 오아마루 들러 트와이젤로</td></tr>
-					<tr><td>4/21 수</td><td>크라이스트처치</td><td>푸카키·테카포 호수 구경하고 크라이스트처치로</td></tr>
-					<tr><td>4/22 목</td><td>오클랜드</td><td>차 반납 후 국내선으로 오클랜드 이동</td></tr>
-					<tr><td>4/23 금</td><td>오클랜드</td><td>일정 미정</td></tr>
-					<tr><td>4/24 토</td><td>-</td><td>11:05 인천행 비행기</td></tr>
+					<tr><th>날짜</th><th>숙박</th><th>주요 일정</th><th>숙소</th></tr>
+					<tr><td>4/16 금</td><td>퀸즈타운</td><td>렌터카 픽업, 시내 구경, 생필품 구매</td><td><button class="stay-btn" type="button" aria-expanded="false" aria-controls="stay-416">Highview</button></td></tr>
+					<tr class="stay-row" id="stay-416" hidden><td colspan="4"><div class="stay"><b>퀸즈타운 2박 (금토)</b><span>62.5만 원 · 아고다</span><span><a href="https://www.google.com/maps/search/?api=1&amp;query=Highview+Queenstown+Apartments%2C+Queenstown%2C+New+Zealand" target="_blank" rel="noopener">Highview Queenstown Apartments</a></span></div></td></tr>
+					<tr><td>4/17 토</td><td>퀸즈타운</td><td>와나카와 그 근처 구경</td><td><button class="stay-btn" type="button" aria-expanded="false" aria-controls="stay-417">Highview</button></td></tr>
+					<tr class="stay-row" id="stay-417" hidden><td colspan="4"><div class="stay"><b>퀸즈타운 2박 (금토)</b><span>62.5만 원 · 아고다</span><span><a href="https://www.google.com/maps/search/?api=1&amp;query=Highview+Queenstown+Apartments%2C+Queenstown%2C+New+Zealand" target="_blank" rel="noopener">Highview Queenstown Apartments</a></span></div></td></tr>
+					<tr><td>4/18 일</td><td>테아나우</td><td>밀포드 사운드 크루즈 보고 테아나우로</td><td><button class="stay-btn" type="button" aria-expanded="false" aria-controls="stay-418">Alpenhorn</button></td></tr>
+					<tr class="stay-row" id="stay-418" hidden><td colspan="4"><div class="stay"><b>테아나우 (일)</b><span>12.5만 원 · 아고다</span><span><a href="https://www.google.com/maps/search/?api=1&amp;query=Alpenhorn+Motel%2C+Te+Anau%2C+New+Zealand" target="_blank" rel="noopener">Alpenhorn Motel</a></span></div></td></tr>
+					<tr><td>4/19 월</td><td>더니든</td><td>더니든 시내, 오타고 반도 드라이브</td><td><button class="stay-btn" type="button" aria-expanded="false" aria-controls="stay-419">315 모텔</button></td></tr>
+					<tr class="stay-row" id="stay-419" hidden><td colspan="4"><div class="stay"><b>더니든 (월)</b><span>17만 원 · 부킹닷컴</span><span><a href="https://www.google.com/maps/search/?api=1&amp;query=315+Euro+Motel+and+Serviced+Apartments%2C+Dunedin%2C+New+Zealand" target="_blank" rel="noopener">315 유로 모텔 앤 서비스 아파트</a></span></div></td></tr>
+					<tr><td>4/20 화</td><td>트와이젤</td><td>모에라키 볼더스, 오아마루 들러 트와이젤로</td><td><button class="stay-btn" type="button" aria-expanded="false" aria-controls="stay-420">The Dales</button></td></tr>
+					<tr class="stay-row" id="stay-420" hidden><td colspan="4"><div class="stay"><b>호숫가 (트와이젤) (화)</b><span>19만 원 · 아고다</span><span><a href="https://www.google.com/maps/search/?api=1&amp;query=44+North+West+Arch%2C+Twizel+7901%2C+New+Zealand" target="_blank" rel="noopener">The Dales<br>44 North West Arch, 7901 트와이젤</a></span></div></td></tr>
+					<tr><td>4/21 수</td><td>크라이스트처치</td><td>푸카키·테카포 호수 구경하고 크라이스트처치로</td><td><button class="stay-btn" type="button" aria-expanded="false" aria-controls="stay-421">BreakFree</button></td></tr>
+					<tr class="stay-row" id="stay-421" hidden><td colspan="4"><div class="stay"><b>크라이스트처치 (수)</b><span>13.5만 원 · 아고다</span><span><a href="https://www.google.com/maps/search/?api=1&amp;query=BreakFree+on+Cashel%2C+Christchurch%2C+New+Zealand" target="_blank" rel="noopener">BreakFree on Cashel Christchurch</a></span></div></td></tr>
+					<tr><td>4/22 목</td><td>오클랜드</td><td>차 반납 후 국내선으로 오클랜드 이동</td><td><button class="stay-btn" type="button" aria-expanded="false" aria-controls="stay-422">380 Queen</button></td></tr>
+					<tr class="stay-row" id="stay-422" hidden><td colspan="4"><div class="stay"><b>오클랜드 2박 (목금)</b><span>23만 원 · 호텔스닷컴 (오리)</span><span><a href="https://www.google.com/maps/search/?api=1&amp;query=380+Queen+Street%2C+Auckland+1010%2C+New+Zealand" target="_blank" rel="noopener">380 Queen Street, Auckland, 1010</a></span></div></td></tr>
+					<tr><td>4/23 금</td><td>오클랜드</td><td>일정 미정</td><td><button class="stay-btn" type="button" aria-expanded="false" aria-controls="stay-423">380 Queen</button></td></tr>
+					<tr class="stay-row" id="stay-423" hidden><td colspan="4"><div class="stay"><b>오클랜드 2박 (목금)</b><span>23만 원 · 호텔스닷컴 (오리)</span><span><a href="https://www.google.com/maps/search/?api=1&amp;query=380+Queen+Street%2C+Auckland+1010%2C+New+Zealand" target="_blank" rel="noopener">380 Queen Street, Auckland, 1010</a></span></div></td></tr>
+					<tr><td>4/24 토</td><td>-</td><td>11:05 인천행 비행기</td><td>-</td></tr>
 				</table>
 				<p class="g-warn">오클랜드에서 할 일은 이 가이드에 들어 있지 않아서 따로 짜야 해.</p>
 				<p class="foot">가격은 2026년 공식 안내 기준이고, 원화는 1NZ$ ≈ 720원으로 환산했어.</p>
@@ -797,6 +810,12 @@ document.querySelectorAll('.switch button').forEach(b => b.addEventListener('cli
 let firstView = location.hash.slice(1);
 if (!firstView) { try { firstView = localStorage.getItem(VIEW_KEY) || ''; } catch (e) {} }
 showView(document.getElementById('view-' + firstView) ? firstView : 'wedding');
+
+document.querySelectorAll('.stay-btn').forEach(b => b.addEventListener('click', () => {
+	const open = b.getAttribute('aria-expanded') !== 'true';
+	b.setAttribute('aria-expanded', open);
+	document.getElementById(b.getAttribute('aria-controls')).hidden = !open;
+}));
 
 const HM_TAB_KEY = 'fqc_honeymoon_tab';
 function showHmTab(name) {
